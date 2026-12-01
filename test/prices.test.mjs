@@ -1,0 +1,14 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {validate,compare} from '../src/prices.mjs';
+const a={marketId:'synthetic-market',commodityId:'rice',variety:'demo',grade:'demo-grade',currency:'NGN',unit:'kg',unitSpec:'mass-kg',tradeBasis:'retail',quantity:1,sourceId:'synthetic-fixture',observedOn:'2026-01-01',amountKobo:10000};
+const b={...a,observedOn:'2026-02-01',amountKobo:12500};
+test('valid fixture',()=>assert.equal(validate(a),true));
+test('increase',()=>assert.deepEqual(compare(a,b),{ok:true,changeKobo:2500,percentChange:25}));
+test('unit mismatch',()=>assert.equal(compare(a,{...b,unit:'penter'}).ok,false));
+test('unknown grade',()=>assert.equal(compare(a,{...b,grade:'unknown'}).ok,false));
+test('bad date',()=>assert.equal(validate({...a,observedOn:'2026-02-30'}),false));
+test('no source',()=>assert.equal(validate({...a,sourceId:''}),false));
+test('source mismatch',()=>assert.equal(compare(a,{...b,sourceId:'other'}).ok,false));
+test('reversed dates',()=>assert.equal(compare(b,a).ok,false));
+test('zero price',()=>assert.equal(validate({...a,amountKobo:0}),false));
